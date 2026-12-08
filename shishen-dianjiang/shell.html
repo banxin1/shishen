@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f6efe0">
+<title>十神点将游戏</title>
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<style>
+:root{--paper:#f6efe0;--paper2:#ece0c8;--ink:#3a2d23;--ink2:#705a44;--brown:#8a6a49;--red:#b53b2c;--gold:#bf9b30;--line:#d9c6a6;--card:#fffaf0;--shadow:0 6px 22px rgba(74,50,26,.13)}
+html[data-dark="1"]{--paper:#1e1b16;--paper2:#272219;--ink:#ece0c8;--ink2:#b6a58a;--brown:#a68a68;--red:#e0705c;--gold:#d9b64a;--line:#4b4030;--card:#2b251c;--shadow:0 6px 22px rgba(0,0,0,.45)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:#d9ccb4;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+html[data-dark="1"] body{background:#100e0b}
+#app{max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;position:relative;overflow:hidden;background:var(--paper);background-image:radial-gradient(rgba(138,106,73,.055) 1px,transparent 1px);background-size:7px 7px;padding-bottom:env(safe-area-inset-bottom)}
+.screen{display:none;flex:1;flex-direction:column;padding:20px 18px 12px;animation:fade .28s ease}
+.screen.active{display:flex}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+h1,h2,h3{margin:0;font-family:"STKaiti","KaiTi","Songti SC",serif;font-weight:700;letter-spacing:.06em}
+.brand{font-size:30px;text-align:center;color:var(--red);line-height:1.35}
+.sub{text-align:center;color:var(--ink2);font-size:13px;letter-spacing:.12em;margin-top:6px}
+.rule{height:1px;background:linear-gradient(90deg,transparent,var(--line),transparent);margin:16px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
+.card h3{font-size:17px;margin-bottom:10px;color:var(--brown)}
+.muted{color:var(--ink2);font-size:13px;line-height:1.75}
+.btn{display:block;width:100%;border:none;border-radius:12px;padding:14px;font-size:16px;font-family:inherit;font-weight:600;letter-spacing:.08em;cursor:pointer;transition:transform .12s,filter .12s;background:var(--red);color:#fff8ee;box-shadow:0 4px 12px rgba(181,59,44,.25)}
+.btn:active{transform:scale(.975);filter:brightness(.94)}
+.btn.ghost{background:transparent;color:var(--brown);border:1px solid var(--line);box-shadow:none}
+.btn.gold{background:var(--gold);color:#2b2113;box-shadow:0 4px 12px rgba(191,155,48,.28)}
+.btn.small{padding:10px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:default}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2 .btn{margin:0}
+.row{display:flex;gap:10px;align-items:center}
+input[type=text],input[type=password],input[type=search]{width:100%;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:16px;font-family:inherit;outline:none}
+input:focus{border-color:var(--red)}
+.err{color:var(--red);font-size:13px;min-height:20px;margin-top:8px;text-align:center}
+.disclaimer{font-size:10px;color:var(--ink2);text-align:center;padding:10px 14px calc(10px + env(safe-area-inset-bottom));line-height:1.5;opacity:.85;border-top:1px solid var(--line)}
+.hall-top{text-align:center;padding:8px 0 4px}
+.hall-lv{display:inline-block;padding:8px 22px;border:1px solid var(--gold);border-radius:999px;color:var(--gold);font-family:"STKaiti","KaiTi",serif;font-size:20px;letter-spacing:.14em;background:rgba(191,155,48,.07)}
+.hall-lv small{display:block;font-family:inherit;font-size:11px;letter-spacing:.05em;color:var(--ink2);margin-top:2px}
+.step{display:flex;gap:12px;padding:14px 0;border-bottom:1px dashed var(--line)}
+.step:last-child{border-bottom:none}
+.step b{flex:0 0 30px;height:30px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:15px}
+.step p{margin:0;font-size:14px;line-height:1.7}
+/* 答题页 */
+.qbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.hearts{display:flex;gap:5px;align-items:center}
+.lamp{width:17px;height:21px;border-radius:7px;background:radial-gradient(circle at 35% 30%,#e8644c,#a8281c);border:1px solid #8d2117;position:relative;box-shadow:0 0 7px rgba(181,59,44,.4);transition:all .3s}
+.lamp:before,.lamp:after{content:"";position:absolute;left:2px;right:2px;height:2px;background:#7a1c13}
+.lamp:before{top:-2px}.lamp:after{bottom:-2px}
+.lamp.off{background:#cfc3ad;box-shadow:none;opacity:.42;filter:grayscale(1)}
+.lamp.broke{animation:break .4s ease}
+@keyframes break{0%{transform:scale(1);opacity:1}45%{transform:scale(1.4) rotate(18deg);opacity:.7}100%{transform:scale(.2) rotate(-30deg);opacity:0}}
+.qmid{flex:1;text-align:center;font-size:13px;color:var(--ink2)}
+.pbar{height:5px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:5px}
+.pbar i{display:block;height:100%;background:var(--red);transition:width .3s}
+.ring{position:relative;width:52px;height:52px;flex:0 0 52px}
+.ring svg{transform:rotate(-90deg)}
+.ring text{transform:rotate(90deg);transform-origin:26px 26px}
+.ring .tnum{position:absolute;inset:0;display:grid;place-items:center;font-size:16px;font-weight:700;color:var(--brown)}
+.ring.warn .tnum{color:var(--red);animation:pulse .5s infinite alternate}
+@keyframes pulse{to{transform:scale(1.18)}}
+.combo{text-align:center;color:var(--gold);font-family:"STKaiti","KaiTi",serif;font-size:16px;letter-spacing:.1em;min-height:22px;margin-bottom:6px}
+.qtype{display:inline-block;font-size:11px;color:var(--brown);border:1px solid var(--line);border-radius:999px;padding:3px 10px;margin-bottom:10px}
+.qtitle{font-size:18px;line-height:1.65;font-weight:600;margin-bottom:16px}
+.opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:14px;margin-bottom:10px;font-size:15px;line-height:1.55;font-family:inherit;cursor:pointer;transition:all .15s}
+.opt:active{transform:scale(.985)}
+.opt .k{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);margin-right:9px;font-size:13px;color:var(--brown);vertical-align:middle}
+.opt.pick{border-color:var(--red);background:rgba(181,59,44,.07)}
+.opt.right{border-color:#3f8a52;background:rgba(63,138,82,.1)}
+.opt.wrong{border-color:var(--red);background:rgba(181,59,44,.1)}
+.optgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.optgrid .opt{margin-bottom:0;padding:11px 9px;font-size:14px}
+.optgrid .opt .k{width:20px;height:20px;margin-right:5px;font-size:11px}
+.quiz-tools{display:flex;gap:8px;margin-top:10px;padding-bottom:env(safe-area-inset-bottom)}
+.tool-btn{flex:1;padding:7px 4px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink2);font-size:12px;font-family:inherit;cursor:pointer;transition:transform .12s}
+.tool-btn:active{transform:scale(.97)}
+/* 八字点将盘：四柱 × 干支 = 八圈 */
+.board{background:linear-gradient(180deg,rgba(191,155,48,.07),transparent);border:1px solid var(--line);border-radius:14px;padding:11px 10px 9px;margin-bottom:14px}
+.board-hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:11px}
+.board-hd b{font-family:"STKaiti","KaiTi","Songti SC",serif;font-size:16px;color:var(--brown);letter-spacing:.12em}
+.board-hd span{font-size:10px;color:var(--ink2);letter-spacing:.06em}
+.board-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.bcol{display:flex;flex-direction:column;gap:9px}
+.bcol .pl{text-align:center;font-size:11px;color:var(--ink2);letter-spacing:.14em}
+.bcell{position:relative;aspect-ratio:1/1;border-radius:50%;border:1.5px solid var(--line);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 0 0 3px rgba(217,198,166,.22)}
+.bcell .tag{position:absolute;top:-7px;left:50%;transform:translateX(-50%);font-size:9px;line-height:1;color:var(--ink2);background:var(--paper);padding:1px 5px;white-space:nowrap;letter-spacing:.04em;border-radius:6px}
+.bcell .zi{font-family:"STKaiti","KaiTi","Songti SC",serif;font-size:24px;line-height:1;color:var(--ink)}
+.bcell .cang{font-size:9px;line-height:1.2;color:var(--brown);margin-top:2px;white-space:nowrap;letter-spacing:-.02em}
+.bcell .cang i{font-style:normal;color:var(--red);font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.bcell .cang i.ring{display:inline-grid;place-items:center;width:15px;height:15px;line-height:1;border:1.5px solid var(--red);border-radius:50%;padding:0;margin:0 1px;text-decoration:none;vertical-align:middle}
+.bcell.idle{opacity:.34;filter:grayscale(.5)}
+.bcell.idle .zi{font-size:21px}
+.bcell.me{border-color:var(--gold);background:rgba(191,155,48,.13);box-shadow:inset 0 0 0 3px rgba(191,155,48,.2),0 0 10px rgba(191,155,48,.22);opacity:1;filter:none}
+.bcell.me .zi{color:var(--gold)}
+.bcell.me .tag{color:var(--gold);font-weight:700}
+.bcell.tgt{border-color:var(--red);border-width:2px;background:rgba(181,59,44,.1);box-shadow:inset 0 0 0 3px rgba(181,59,44,.14),0 0 12px rgba(181,59,44,.32);opacity:1;filter:none;animation:tgtPulse 2.4s ease-in-out infinite}
+.bcell.tgt .zi{color:var(--red)}
+.bcell.tgt .tag{color:var(--red);font-weight:700}
+@keyframes tgtPulse{0%,100%{box-shadow:inset 0 0 0 3px rgba(181,59,44,.14),0 0 8px rgba(181,59,44,.25)}50%{box-shadow:inset 0 0 0 3px rgba(181,59,44,.2),0 0 17px rgba(181,59,44,.48)}}
+.board-ft{margin-top:11px;font-size:11px;color:var(--ink2);line-height:1.65;text-align:center;border-top:1px dashed var(--line);padding-top:8px}
+.board-ft b{color:var(--red);font-weight:700}
+.board-ft .gold{color:var(--gold);font-weight:700}
+.board-legend{display:flex;justify-content:center;gap:14px;margin-top:7px;font-size:10px;color:var(--ink2)}
+.board-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle}
+/* 速查·点将口诀 */
+.rulegrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:9px}
+.rulegrid div{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 2px}
+.rulegrid b{display:block;font-family:"STKaiti","KaiTi",serif;font-size:15px;color:var(--red)}
+.rulegrid span{font-size:10px;color:var(--ink2)}
+/* modal */
+.modal{position:fixed;inset:0;z-index:50;display:none;align-items:flex-end;justify-content:center;background:rgba(30,20,12,.55);backdrop-filter:blur(2px)}
+.modal.on{display:flex}
+.modal-box{width:100%;max-width:480px;max-height:88dvh;overflow:auto;background:var(--paper);border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.2);animation:up .3s ease}
+@keyframes up{from{transform:translateY(60px);opacity:.5}to{transform:none;opacity:1}}
+.modal-box.wide{max-height:92dvh}
+.mhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.mhead h3{font-size:20px;color:var(--red)}
+.xbtn{border:none;background:var(--paper2);color:var(--ink2);width:30px;height:30px;border-radius:50%;font-size:18px;cursor:pointer;line-height:1}
+.ans-head{text-align:center;font-family:"STKaiti","KaiTi",serif;font-size:19px;margin-bottom:12px;letter-spacing:.06em}
+.ans-head.ok{color:#3f8a52}.ans-head.no{color:var(--brown)}
+.big-ans{text-align:center;font-family:"STKaiti","KaiTi",serif;font-size:32px;color:var(--red);letter-spacing:.12em;margin:6px 0 16px}
+.sec{margin-bottom:14px}
+.sec .lab{font-size:12px;color:var(--gold);letter-spacing:.14em;border-left:3px solid var(--gold);padding-left:8px;margin-bottom:6px}
+.sec .txt{font-size:14px;line-height:1.8;color:var(--ink)}
+.pal-item{font-size:13px;line-height:1.7;padding:6px 0;border-bottom:1px dashed var(--line)}
+.pal-item b{color:var(--brown)}
+.memo{background:rgba(191,155,48,.1);border-radius:10px;padding:11px;font-family:"STKaiti","KaiTi",serif;font-size:16px;text-align:center;color:var(--brown)}
+/* 结算 */
+.result-hero{text-align:center;padding:10px 0 16px}
+.result-hero .lv{font-family:"STKaiti","KaiTi",serif;font-size:44px;color:var(--red);letter-spacing:.2em;text-shadow:0 2px 0 rgba(191,155,48,.3)}
+.medal{width:88px;height:88px;margin:0 auto 8px;border-radius:50%;border:3px double var(--gold);display:grid;place-items:center;font-family:"STKaiti","KaiTi",serif;font-size:30px;color:var(--gold);background:radial-gradient(circle,rgba(191,155,48,.18),transparent)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 4px;text-align:center}
+.stat b{display:block;font-size:20px;color:var(--red)}
+.stat span{font-size:11px;color:var(--ink2)}
+/* 列表 */
+.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.item .t{font-size:14px;font-weight:600;line-height:1.55;margin-bottom:6px}
+.item .m{font-size:12px;color:var(--ink2);line-height:1.6}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(138,106,73,.12);color:var(--brown);margin-right:5px}
+.tag.ok{background:rgba(63,138,82,.15);color:#3f8a52}
+.badge{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:9px}
+.badge .ic{width:44px;height:44px;flex:0 0 44px;border-radius:50%;border:2px solid var(--gold);display:grid;place-items:center;font-size:20px;color:var(--gold);font-family:"STKaiti","KaiTi",serif}
+.badge.lock{opacity:.42;filter:grayscale(1)}
+.badge b{font-size:15px}.badge p{margin:2px 0 0;font-size:12px;color:var(--ink2)}
+.refrow{border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:10px;overflow:hidden}
+.refrow .rh{padding:12px;font-family:"STKaiti","KaiTi",serif;font-size:18px;color:var(--red);display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.refrow .rb{display:none;padding:0 12px 12px;font-size:13px;line-height:1.75}
+.refrow.open .rb{display:block}
+.refrow .rb .lab{color:var(--gold);font-size:11px;letter-spacing:.1em;margin:8px 0 3px}
+.switch{display:flex;justify-content:space-between;align-items:center;padding:12px 2px;border-bottom:1px dashed var(--line);font-size:14px}
+.sw{width:46px;height:26px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;transition:.2s;flex:0 0 46px}
+.sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on{background:var(--red)}.sw.on i{left:23px}
+.seg{display:flex;gap:6px;margin:8px 0}
+.seg button{flex:1;padding:9px 4px;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:9px;font-family:inherit;cursor:pointer}
+.seg button.on{background:var(--red);color:#fff;border-color:var(--red)}
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%) translateY(20px);z-index:99;background:rgba(40,28,18,.92);color:#fff3df;padding:11px 18px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:.3s;max-width:88vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%)}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+#fx i{position:absolute;width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold);animation:fly .8s ease-out forwards}
+@keyframes fly{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}}
+.flyup{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(circle at 50% 40%,#fff3c4,#e8c86a 45%,#b9862c);color:#5a3b10;text-align:center;padding:24px}
+.flyup.on{display:flex;animation:fade .6s}
+.flyup .big{font-family:"STKaiti","KaiTi",serif;font-size:52px;letter-spacing:.2em;animation:rise 1.2s ease}
+@keyframes rise{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.combo-pop{position:fixed;top:38%;left:0;right:0;text-align:center;z-index:65;pointer-events:none;font-family:"STKaiti","KaiTi",serif;font-size:64px;color:var(--gold);text-shadow:0 0 18px rgba(191,155,48,.7);opacity:0}
+.combo-pop.on{animation:cpop .75s ease}
+@keyframes cpop{0%{opacity:0;transform:scale(.5)}30%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:scale(1.4) translateY(-30px)}}
+canvas.card-img{width:100%;border-radius:12px;border:1px solid var(--line)}
+.spark{width:100%;height:90px}
+.mini{font-size:11px;color:var(--ink2);text-align:center;margin-top:6px}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- 1 新手引导 -->
+  <div id="s-guide" class="screen">
+    <div style="text-align:center;margin:22px 0 6px"><div class="brand">十神点将游戏</div><div class="sub">辨象 · 参悟 · 入山修行</div></div>
+    <div class="rule"></div>
+    <div class="card">
+      <h3>入门三件事</h3>
+      <div class="step"><b>壹</b><p>输入师兄给你的<b>通行密码</b>，方可入山闯关。</p></div>
+      <div class="step"><b>贰</b><p>一局 <b>20 道考题</b>，初始 <b>5 盏道心</b>；答错、超时各扣一盏，道心耗尽本局提前结束。</p></div>
+      <div class="step"><b>叁</b><p>无论对错，答题后都会弹出<b>教材式解析</b>，重在研习十神与宫位取象。</p></div>
+    </div>
+    <div class="muted" style="text-align:center">文案温和鼓励，不做打击；随时可回速查表打磨根基。</div>
+    <div style="flex:1"></div>
+    <button class="btn" onclick="finishGuide()">我已记下，入山修行</button>
+    <button class="btn ghost small" style="margin-top:10px" onclick="finishGuide()">跳过引导</button>
+  </div>
+
+  <!-- 2 密码准入 -->
+  <div id="s-pass" class="screen">
+    <div style="text-align:center;margin:36px 0 8px"><div class="brand">十神点将游戏</div><div class="sub">十神辨象 · 命理师兄闯关局</div></div>
+    <div class="card" style="margin-top:26px">
+      <h3>入山通行码</h3>
+      <div class="muted" style="margin-bottom:12px">本题库为师兄私域研习之用，请输入发你链接的出题师兄给出的通行码。</div>
+      <input type="text" id="pass-input" placeholder="请输入通行密码" autocomplete="off" autocapitalize="characters" onkeydown="if(event.key==='Enter')checkPass()">
+      <div class="err" id="pass-err"></div>
+      <button class="btn" style="margin-top:6px" onclick="checkPass()">入山修行</button>
+    </div>
+    <div class="muted" style="text-align:center">校验通过后本机长期免重复输入，无需再次输入通行码；本机数据仅存于此浏览器。</div>
+    <div style="flex:1"></div>
+  </div>
+
+  <!-- 3 修行大堂 -->
+  <div id="s-hall" class="screen">
+    <div class="hall-top">
+      <div class="brand" style="font-size:27px">十神点将游戏</div>
+      <div class="sub">十神辨象 · 命理师兄闯关局</div>
+      <div style="margin:16px 0 4px"><span class="hall-lv" id="hall-lv">炼气期<small>历史最高境界</small></span></div>
+      <div class="muted" id="hall-best">尚无对局记录</div>
+    </div>
+    <div class="card">
+      <h3>闯关规则</h3>
+      <div class="muted" id="hall-rule"></div>
+    </div>
+    <div class="card" style="padding:13px 14px">
+      <h3 style="font-size:15px;margin-bottom:9px">选择难度</h3>
+      <div class="grid2">
+        <button class="btn small" id="mode-basic" onclick="chooseMode('基础')">易 · 基础</button>
+        <button class="btn ghost small" id="mode-hard" onclick="chooseMode('高级')">难 · 高级</button>
+      </div>
+      <div class="muted" id="mode-desc" style="margin-top:9px;font-size:12px"></div>
+    </div>
+    <button class="btn" onclick="startGame(false)">开始闯关</button>
+    <div class="grid2" style="margin-top:10px">
+      <button class="btn ghost small" onclick="openRef()">十神速查</button>
+      <button class="btn ghost small" onclick="openWrong()">我的错题本</button>
+      <button class="btn ghost small" onclick="openBadges()">成就徽章墙</button>
+      <button class="btn ghost small" onclick="openRecords()">本地对局记录</button>
+      <button class="btn ghost small" onclick="openSettings()">设置</button>
+      <button class="btn ghost small" onclick="shareGame()">转发给师兄</button>
+    </div>
+    <button class="btn ghost small" style="margin-top:10px" onclick="askClear()">清除本地存档</button>
+    <div style="flex:1"></div>
+    <div id="resume-tip"></div>
+  </div>
+
+  <!-- 4 答题主界面 -->
+  <div id="s-quiz" class="screen">
+    <div class="qbar">
+      <div class="hearts" id="hearts"></div>
+      <div class="qmid"><span id="qnum">第 1 / 20 题</span><div class="pbar"><i id="pbar" style="width:5%"></i></div></div>
+      <div class="ring" id="ring"><svg width="52" height="52"><circle cx="26" cy="26" r="22" fill="none" stroke="var(--line)" stroke-width="4"/><circle id="ringc" cx="26" cy="26" r="22" fill="none" stroke="var(--red)" stroke-width="4" stroke-linecap="round" stroke-dasharray="138.2" stroke-dashoffset="0"/></svg><div class="tnum" id="tnum">30</div></div>
+    </div>
+    <div class="combo" id="combo"></div>
+    <div class="card" style="flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch">
+      <span class="qtype" id="qtype"></span>
+      <div id="board"></div>
+      <div class="qtitle" id="qtitle"></div>
+      <div id="opts"></div>
+    </div>
+    <div class="quiz-tools">
+      <button class="tool-btn" onclick="skipQ()">下一题</button>
+      <button class="tool-btn" onclick="askRestart()">重新开始</button>
+    </div>
+  </div>
+
+  <!-- 5 结算境界页 -->
+  <div id="s-result" class="screen">
+    <div class="result-hero">
+      <div class="medal" id="r-medal">境</div>
+      <div class="lv" id="r-lv"></div>
+      <div class="muted" id="r-desc" style="margin-top:8px"></div>
+      <div id="r-break" style="color:var(--gold);font-family:'STKaiti','KaiTi',serif;font-size:18px;margin-top:8px"></div>
+    </div>
+    <div class="stats" id="r-stats"></div>
+    <div class="card"><h3>本局小结</h3><div class="muted" id="r-summary"></div></div>
+    <button class="btn" onclick="startGame(false)">再来一局</button>
+    <div class="grid2" style="margin-top:10px">
+      <button class="btn gold small" onclick="makeCard()">生成本局成绩卡</button>
+      <button class="btn ghost small" onclick="go('hall');renderHall()">返回修行大堂</button>
+    </div>
+    <div style="flex:1"></div>
+  </div>
+
+  <div class="disclaimer" id="disclaimer"></div>
+</div>
+
+<div class="modal" id="modal"><div class="modal-box" id="modal-box"></div></div>
+<div class="modal" id="modal2" style="z-index:80"><div class="modal-box" id="modal2-box"></div></div>
+<div class="combo-pop" id="combo-pop"></div>
+<div class="flyup" id="flyup"><div class="big">真仙境</div><div style="font-family:'STKaiti','KaiTi',serif;font-size:20px;margin-top:12px">二十题无一错漏<br>仙劫已渡，辨象一道登真仙</div><button class="btn ghost small" style="max-width:220px;margin-top:30px;background:rgba(255,255,255,.5)" onclick="document.getElementById('flyup').classList.remove('on')">收下此境</button></div>
+<div id="fx"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const DATA=__GAME_DATA__;
+const QS=DATA.questions,REF=DATA.shishenRef,LEVELS=DATA.levels,FLY=DATA.flyLevel,PASS=DATA.passCodes;
+const TYPES=['十神识别题','性格辨析题','宫位组合题'];
+const PALACES=['年柱','月柱','日柱','时柱'];
+const DISC='本内容为传统民俗文化学习娱乐，不用于算命与吉凶预测，仅供研习十神理论';
+
+/* ---------- 八字点将盘：每题实时随机成盘 ---------- */
+const BM=DATA.boardMeta;
+const BOARD_POS=['年干','年支','月干','月支','日干','日支','时干','时支'];
+const BOARD_PILLARS=[['年柱','年干','年支'],['月柱','月干','月支'],['日柱','日干','日支'],['时柱','时干','时支']];
+function calcShiShen(ri,ch){
+  const a=BM.gan[ri],b=BM.gan[ch],rw=a[0],ry=a[1],cw=b[0],cy=b[1],same=(ry===cy);
+  if(cw===rw)return same?'比肩':'劫财';
+  if(BM.sheng[rw]===cw)return same?'食神':'伤官';
+  if(BM.ke[rw]===cw)return same?'偏财':'正财';
+  if(BM.sheng[cw]===rw)return same?'偏印':'正印';
+  if(BM.ke[cw]===rw)return same?'七杀':'正官';
+  return '比肩';
+}
+function pickOne(a){return a[Math.floor(Math.random()*a.length)]}
+function makeBoard(q){
+  const want=q.shiShenName,gl=BM.ganList,zl=BM.zhiList;
+  const ri=pickOne(gl);
+  const ch=gl.filter(g=>calcShiShen(ri,g)===want)[0];       // 十干 ↔ 十神一一对应，必有且唯一
+  const zhiCands=zl.filter(z=>BM.zhiCang[z].includes(ch));
+  const diff=q.difficulty||1,pCang=diff>=3?0.72:(diff===2?0.5:0.3);
+  let useCang=(Math.random()<pCang)&&zhiCands.length>0;
+  const ganPos=['年干','月干','时干'],zhiPos=['年支','月支','日支','时支'];
+  let targetPos=null;
+  if(q.type==='宫位组合题'){                                 // 宫位题：点将位尽量落在题干宫位
+    const p=q.palace.charAt(0);
+    if(useCang){const z=p+'支';if(zhiPos.includes(z))targetPos=z}
+    else{const g=p+'干';if(ganPos.includes(g))targetPos=g;
+         if(!targetPos&&p==='日'&&zhiCands.length){useCang=true;targetPos='日支'}}
+  }
+  if(!targetPos)targetPos=pickOne(useCang?zhiPos:ganPos);
+  const zhi=useCang?pickOne(zhiCands):'';
+  const cangGan=useCang?BM.zhiCang[zhi]:[];
+  const displayChar=useCang?zhi:ch;
+  const cells={};
+  BOARD_POS.forEach(p=>{cells[p]=p.endsWith('干')?pickOne(gl):pickOne(zl)});  // 其余六圈闲字
+  cells['日干']=ri;
+  cells[targetPos]=displayChar;
+  return {riGan:ri,targetPos:targetPos,targetChar:ch,displayChar:displayChar,
+          isCangGan:useCang,zhi:zhi,cangGan:cangGan,cells:cells,shiShen:want};
+}
+function boardHTML(b){
+  if(!b)return'';
+  const cell=p=>{
+    const c=b.cells[p]||'',me=(p==='日干'),tgt=(p===b.targetPos),idle=!me&&!tgt;
+    const cls=['bcell',idle?'idle':'',me?'me':'',tgt?'tgt':''].filter(Boolean).join(' ');
+    const tag=me?'日主':(tgt?(b.basic?'考字':'点将'):(p.endsWith('干')?'天干':'地支'));
+    const cang=(tgt&&b.isCangGan)?'<div class="cang">藏 '+b.cangGan.map(g=>g===b.targetChar?(b.basic?'<i class="ring">'+g+'</i>':'<i>'+g+'</i>'):g).join('·')+'</div>':'';
+    return '<div class="'+cls+'"><span class="tag">'+tag+'</span><span class="zi">'+(c||'·')+'</span>'+cang+'</div>';
+  };
+  const cols=BOARD_PILLARS.map(x=>'<div class="bcol"><div class="pl">'+x[0]+'</div>'+cell(x[1])+cell(x[2])+'</div>').join('');
+  const ft=b.basic
+    ? ('日主 <span class="gold">'+b.riGan+'</span>　·　红圈考字 <b>'+b.displayChar+'</b>'+
+       (b.isCangGan?'　·　取藏干「<b>'+b.targetChar+'</b>」':'')+
+       '<br>在下方十个十神里，选出此字相对日主的十神')
+    : ('八字已排　·　日主 <span class="gold">'+b.riGan+'</span>　·　朱圈点将 <b>'+b.targetPos+'「'+b.displayChar+'」</b>'+
+       (b.isCangGan?'<br>此位为地支，藏干 '+b.cangGan.join('·')+'，本题取「<b>'+b.targetChar+'</b>」':'')+
+       '<br>余六圈为闲字不判；先辨朱圈一字为何神，再作答');
+  const legend=b.basic
+    ? '<div class="board-legend"><span><i style="background:var(--gold)"></i>日主</span><span><i style="background:var(--red)"></i>红圈考字</span><span><i style="background:var(--line)"></i>虚位</span></div>'
+    : '<div class="board-legend"><span><i style="background:var(--gold)"></i>日主</span><span><i style="background:var(--red)"></i>点将</span><span><i style="background:var(--line)"></i>闲字</span></div>';
+  return '<div class="board"><div class="board-hd"><b>'+(b.basic?'八字盘':'八字点将盘')+'</b><span>四柱八圈 · '+(b.basic?'红圈考字':'朱圈点将')+'</span></div>'+
+    '<div class="board-grid">'+cols+'</div><div class="board-ft">'+ft+'</div>'+legend+'</div>';
+}
+function renderBoard(b){const e=$('#board');if(e)e.innerHTML=boardHTML(b)}
+function boardReason(b){
+  const a=BM.gan[b.riGan],c=BM.gan[b.targetChar],yn=x=>x?'阳':'阴';
+  let rel='';
+  if(c[0]===a[0])rel='同我（同五行）';
+  else if(BM.sheng[a[0]]===c[0])rel='我生（日主生此字）';
+  else if(BM.ke[a[0]]===c[0])rel='我克（日主克此字）';
+  else if(BM.sheng[c[0]]===a[0])rel='生我（此字生日主）';
+  else if(BM.ke[c[0]]===a[0])rel='克我（此字克日主）';
+  const same=(a[1]===c[1])?'同阴阳':'异阴阳';
+  const note=(BM.relNote[b.shiShen]||['','',''])[2];
+  const from=b.isCangGan?('点将位在'+b.targetPos+'，圈中地支「'+b.zhi+'」藏干为 '+b.cangGan.join('·')+'，本题取其中「'+b.targetChar+'」。'):('点将位在'+b.targetPos+'，圈中直接为天干「'+b.targetChar+'」。');
+  return '日主「'+b.riGan+'」为'+yn(a[1])+a[0]+'，点将字「'+b.targetChar+'」为'+yn(c[1])+c[0]+'。'+from+
+    '二者五行关系为'+rel+'，且'+same+'，'+note+'，故点将结果为「'+b.shiShen+'」。';
+}
+/* ---------- 基础难度：现场生成看盘判神题（八圈只出日干 + 红圈考字） ---------- */
+const SHISHEN_ORDER=['比肩','劫财','食神','伤官','正财','偏财','正官','七杀','正印','偏印'];
+let basicSeq=0;
+function makeBasicQuestion(){
+  const gl=BM.ganList,zl=BM.zhiList;
+  const ri=pickOne(gl);
+  const want=pickOne(SHISHEN_ORDER);
+  const ch=gl.filter(g=>calcShiShen(ri,g)===want)[0];        // 十干中恰有一个字对应此十神
+  const zhiCands=zl.filter(z=>BM.zhiCang[z].includes(ch));
+  const useCang=(Math.random()<0.5)&&zhiCands.length>0;
+  const ganPos=['年干','月干','时干'],zhiPos=['年支','月支','日支','时支'];
+  const targetPos=useCang?pickOne(zhiPos):pickOne(ganPos);   // 其余七个位置之一
+  const zhi=useCang?pickOne(zhiCands):'';
+  const cangGan=useCang?BM.zhiCang[zhi]:[];
+  const displayChar=useCang?zhi:ch;
+  const cells={};
+  BOARD_POS.forEach(p=>{cells[p]=''});                       // 其余六圈留空
+  cells['日干']=ri;cells[targetPos]=displayChar;
+  const board={riGan:ri,targetPos:targetPos,targetChar:ch,displayChar:displayChar,
+               isCangGan:useCang,zhi:zhi,cangGan:cangGan,cells:cells,shiShen:want,basic:true};
+  const letters=['A','B','C','D','E','F','G','H','I','J'],options={};
+  SHISHEN_ORDER.forEach((n,i)=>{options[letters[i]]=n});
+  const right=letters[SHISHEN_ORDER.indexOf(want)];
+  const ref=REF[want],palace=pickOne(PALACES);
+  return {
+    id:Date.now()+(++basicSeq),type:'看盘判神题',difficulty:1,
+    title:'日主「'+ri+'」，红圈所指「'+(useCang?(zhi+' 中藏干 '+ch):ch)+'」——此字相对日主为何十神？',
+    options:options,rightAnswer:right,shiShenName:want,
+    baseImage:ref.baseImage,character:ref.character,
+    palace:palace,palaceExplain:ref.palaces[palace],memo:want+'：'+(BM.relNote[want][2]||''),
+    board:board
+  };
+}
+
+/* 两档难度：基础＝看盘十神判定（动态出题，十选一）；高级＝原题库闯关（四选一） */
+const DIFF={
+ '基础':{time:45,hearts:5,maxDiff:1,w:{'十神识别题':8,'性格辨析题':6,'宫位组合题':6}},
+ '高级':{time:30,hearts:5,maxDiff:3,w:{'十神识别题':4,'性格辨析题':7,'宫位组合题':9}}
+};
+const MODE_DESC={
+ '基础':'看盘十神判定：八圈只出日干与红圈考字，从十个十神里选一个；答完即见教材式解析。',
+ '高级':'题库闯关：四选一，含十神识别、性格辨析与宫位组合三类题型，八圈盘面作点将辅助。'
+};
+const BADGES=[
+ {id:'first',  name:'初入山门', ic:'山', cond:'完成第一局闯关（不计分数）'},
+ {id:'perfect',name:'破妄之眼', ic:'眼', cond:'单局 20 题全部答对'},
+ {id:'huashen',name:'化神之资', ic:'神', cond:'本局达到【化神期】境界'},
+ {id:'combo10',name:'连胜十象', ic:'连', cond:'单局悟道连击达到 10'},
+ {id:'comeback',name:'逆风翻盘',ic:'逆', cond:'仅剩 1 盏道心时答对最后 3 题'},
+ {id:'ten',    name:'勤修不辍', ic:'勤', cond:'累计完成 10 局闯关'},
+ {id:'master', name:'回头是岸', ic:'悟', cond:'错题本标记掌握 10 道题目'},
+ {id:'refall', name:'一门深入', ic:'门', cond:'在十神速查表浏览全部 10 个十神'},
+ {id:'nodrop', name:'滴水不漏', ic:'净', cond:'单局全程未扣道心完成 20 题'},
+ {id:'night',  name:'深夜问道', ic:'夜', cond:'在 22:00–02:00 完成一局闯关'}
+];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const get=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const del=k=>{try{localStorage.removeItem(k)}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let settings=get('sx_settings',{sound:true,vibrate:true,difficulty:'基础',dark:false});
+if(!DIFF[settings.difficulty]){settings.difficulty='基础';put('sx_settings',settings)}  // 旧三档存档迁移
+let G=null,lastRec=null;
+
+/* ---------- 基础体验 ---------- */
+let actx=null;
+function tone(f,d,type,vol,delay){if(!settings.sound)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime+(delay||0);o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(vol||.09,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+function sfx(n){if(!settings.sound)return;
+ if(n==='right'){tone(880,.32,'sine',.10,0);tone(1174,.36,'sine',.08,.07);tone(1568,.5,'sine',.06,.14)}
+ else if(n==='wrong'){tone(220,.28,'triangle',.07,0);tone(175,.3,'sine',.05,.08)}
+ else if(n==='combo'){[660,880,1100,1320].forEach((f,i)=>tone(f,.24,'sine',.08,i*.07))}
+ else if(n==='heal'){[523,659,784,1046].forEach((f,i)=>tone(f,.3,'sine',.07,i*.08))}
+ else if(n==='end'){[392,523,659].forEach((f,i)=>tone(f,.5,'triangle',.08,i*.14))}
+ else if(n==='badge'){[784,988,1318].forEach((f,i)=>tone(f,.45,'sine',.09,i*.1))}
+}
+function vib(p){if(settings.vibrate&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}}
+function particles(n){n=n||16;const box=$('#fx');for(let i=0;i<n;i++){const e=document.createElement('i');e.style.left=(30+Math.random()*40)+'%';e.style.top=(45+Math.random()*20)+'%';e.style.setProperty('--dx',(Math.random()*260-130)+'px');e.style.setProperty('--dy',(-90-Math.random()*180)+'px');e.style.animationDelay=(Math.random()*.18)+'s';box.appendChild(e);setTimeout(()=>e.remove(),1100)}}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2100)}
+function comboPop(t){const e=$('#combo-pop');e.textContent=t;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');particles(22)}
+function go(id){$$('.screen').forEach(s=>s.classList.toggle('active',s.id==='s-'+id));window.scrollTo(0,0)}
+function openModal(html,wide){$('#modal-box').className='modal-box'+(wide?' wide':'');$('#modal-box').innerHTML=html;$('#modal').classList.add('on')}
+function closeModal(){$('#modal').classList.remove('on')}
+function openModal2(html){$('#modal2-box').className='modal-box';$('#modal2-box').innerHTML=html;$('#modal2').classList.add('on')}
+function closeModal2(){$('#modal2').classList.remove('on')}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!$('#modal-box').classList.contains('noauto'))closeModal()});
+$('#modal2').addEventListener('click',e=>{if(e.target.id==='modal2')closeModal2()});
+function mhead(t){return '<div class="mhead"><h3>'+t+'</h3><button class="xbtn" onclick="closeModal()">×</button></div>'}
+function copyText(t,msg){const done=()=>toast(msg||'已复制到剪贴板');if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done).catch(()=>fallback())}else fallback();function fallback(){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){toast('复制失败，请长按选择文字')}a.remove()}}
+
+/* ---------- 启动 / 引导 / 密码 ---------- */
+function applySettings(){document.documentElement.setAttribute('data-dark',settings.dark?'1':'0');$('#disclaimer').textContent=DISC}
+function passValid(){return get('sx_pass_ok',false)===true||Date.now()<get('sx_pass_valid_until',0)}
+function boot(){
+  applySettings();
+  // 兼容旧存档：此前 7 天内已通过校验的，自动升级为长期免输
+  if(!get('sx_pass_ok',false)&&Date.now()<get('sx_pass_valid_until',0))put('sx_pass_ok',true);
+  const ok=passValid();
+  if(!get('sx_guidance_done',false))go('guide');
+  else if(!ok)go('pass');
+  else{go('hall');renderHall();checkResume()}
+}
+function finishGuide(){put('sx_guidance_done',true);if(passValid()){go('hall');renderHall();checkResume()}else go('pass')}
+function checkPass(){
+  const v=($('#pass-input').value||'').trim().toUpperCase();
+  if(PASS.includes(v)){
+    put('sx_pass_ok',true);put('sx_pass_code_tag',v.split('-')[0]);
+    $('#pass-err').textContent='';sfx('right');vib(25);go('hall');renderHall();checkResume();
+  }else{$('#pass-err').textContent='密码不对，请向发你链接的出题师兄获取通行码';sfx('wrong');vib(60)}
+}
+
+/* ---------- 修行大堂 ---------- */
+function renderHall(){
+  const maxLv=get('sx_history_max_level',''),maxRate=get('sx_history_max_rate',0),recs=get('sx_game_records',[]);
+  $('#hall-lv').innerHTML=(maxLv||'炼气期')+'<small>历史最高境界</small>';
+  $('#hall-best').textContent=recs.length?('历史最高答对率 '+maxRate+'%　·　累计 '+recs.length+' 局'):'尚无对局记录，入山即开局';
+  const c=DIFF[settings.difficulty],m=settings.difficulty;
+  $('#hall-rule').innerHTML='每局 <b>20 题</b>　·　<b>'+c.hearts+' 盏道心</b>　·　每题限时 <b>'+c.time+' 秒</b><br>答错或超时各扣一盏；道心耗尽提前结束。<br>按答对率评定修仙境界：&lt;50% 炼气 · 50–64% 筑基 · 65–79% 结丹 · 80–94% 元婴 · 95–100% 化神；20 题全对另触发【真仙境】。<br>当前难度：<b>'+(m==='基础'?'易 · 基础':'难 · 高级')+'</b>　·　连对 5 题可回 1 盏道心（单局最多 2 次）。';
+  $('#mode-basic').className='btn small'+(m==='基础'?'':' ghost');
+  $('#mode-hard').className='btn small'+(m==='高级'?'':' ghost');
+  $('#mode-desc').textContent=MODE_DESC[m];
+  checkResume();
+}
+function chooseMode(m){settings.difficulty=m;put('sx_settings',settings);renderHall()}
+function checkResume(){
+  const st=get('sx_resume_state',null),tip=$('#resume-tip');
+  if(!st||!st.ids||st.idx>=20){tip.innerHTML='';return}
+  tip.innerHTML='<div class="card" style="border-color:var(--gold);margin-top:12px"><h3>上次闯关未完</h3><div class="muted">第 '+(st.idx+1)+' / 20 题 · 剩余 '+st.hearts+' 盏道心</div><div class="grid2" style="margin-top:10px"><button class="btn small" onclick="startGame(true)">继续闯关</button><button class="btn ghost small" onclick="discardResume()">重新开始</button></div></div>';
+}
+function discardResume(){del('sx_resume_state');startGame(false)}
+function shareGame(){
+  const txt='【十神点将游戏】十神辨象 · 命理师兄闯关局\n一局 20 题，5 盏道心，答完即见修仙境界。\n找发你链接的师兄取通行码，手机浏览器直接打开即可入山。\n\n'+location.href;
+  copyText(txt,'分享文案 + 链接已复制');
+  setTimeout(()=>openModal(mhead('转发给师兄')+'<div class="muted">已复制预设分享文案与当前页面地址，粘贴给师兄即可。<br><br>若当前为本地文件地址（file://），需先发布为在线网址，师兄才能在自己手机上打开；发布后此按钮复制的即为可用链接。<br><br>专属通行码建议一人一码，便于追溯发放对象。</div><button class="btn" style="margin-top:14px" onclick="closeModal()">知道了</button>'),350);
+}
+function askClear(){
+  openModal(mhead('清除本地存档')+'<div class="muted">将清空本机所有<b>答题记录、历史境界、错题本、徽章、设置与未完成对局</b>，操作不可恢复。<br><br>用途：测试清理、借他人使用前重置设备数据。</div><div class="grid2" style="margin-top:16px"><button class="btn ghost small" onclick="closeModal()">取消</button><button class="btn small" onclick="doClear()">确认清除</button></div>');
+}
+function doClear(){
+  ['sx_pass_ok','sx_pass_valid_until','sx_pass_code_tag','sx_guidance_done','sx_history_max_level','sx_history_max_rate','sx_game_records','sx_wrong_book','sx_badges','sx_resume_state','sx_settings','sx_speedread_seen'].forEach(del);
+  settings={sound:true,vibrate:true,difficulty:'基础',dark:false};applySettings();closeModal();toast('本地存档已清空');go('pass');
+}
+
+/* ---------- 抽题 / 对局 ---------- */
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function pickQuestions(mode){
+  const cfg=DIFF[mode];let pool=QS.filter(q=>q.difficulty<=cfg.maxDiff),picked=[];
+  for(const t of TYPES){
+    let arr=pool.filter(q=>q.type===t&&!picked.includes(q));
+    if(mode==='明师'){arr=shuffle(arr.filter(q=>q.difficulty===3)).concat(shuffle(arr.filter(q=>q.difficulty<3)))}
+    else arr=shuffle(arr);
+    picked=picked.concat(arr.slice(0,cfg.w[t]));
+  }
+  let guard=0;
+  while(picked.length<20&&guard++<100){const rest=QS.filter(q=>q.difficulty<=cfg.maxDiff&&!picked.includes(q));if(!rest.length)break;picked.push(shuffle(rest)[0])}
+  return shuffle(picked).slice(0,20);
+}
+function startGame(resume){
+  const st=resume?get('sx_resume_state',null):null;
+  const mode=(st&&st.difficulty)?st.difficulty:settings.difficulty,cfg=DIFF[mode];
+  if(st&&st.ids&&st.idx<20){
+    const restored=(st.qsFull&&st.qsFull.length===st.ids.length)?st.qsFull:st.ids.map(id=>findQ(id)).filter(Boolean);
+    G={qs:restored,idx:st.idx,hearts:st.hearts,maxHearts:cfg.hearts,combo:st.combo,maxCombo:st.maxCombo,correct:st.correct,healUsed:st.healUsed,startTime:st.startTime,answers:st.answers||[],difficulty:mode,results:st.results||[],healLog:st.healLog||[],boards:st.boards||[]};
+    toast('已恢复上次闯关进度');
+  }else{
+    const qs=(mode==='基础')?Array.from({length:20},()=>makeBasicQuestion()):pickQuestions(mode);
+    G={qs:qs,idx:0,hearts:cfg.hearts,maxHearts:cfg.hearts,combo:0,maxCombo:0,correct:0,healUsed:0,startTime:Date.now(),answers:[],difficulty:mode,results:[],healLog:[],boards:[]};
+    del('sx_resume_state');
+  }
+  go('quiz');showQuestion();
+}
+function saveResume(){if(!G||G.idx>=20)return;put('sx_resume_state',{ids:G.qs.map(q=>q.id),idx:G.idx,hearts:G.hearts,combo:G.combo,maxCombo:G.maxCombo,correct:G.correct,healUsed:G.healUsed,startTime:G.startTime,answers:G.answers,results:G.results,healLog:G.healLog,boards:G.boards||[],difficulty:G.difficulty,qsFull:G.qs})}
+let timer=null,timeLeft=0,locked=false;
+function tickTimer(){timer=setInterval(()=>{timeLeft--;updateRing();if(timeLeft<=0){clearInterval(timer);choose(null)}},1000)}
+function skipQ(){
+  if(locked||!G||!$('#s-quiz').classList.contains('active'))return;
+  const q=G.qs[G.idx];
+  locked=true;clearInterval(timer);G.combo=0;breakHeart();
+  G.answers.push({id:q.id,ans:null,ok:false,timeout:true,board:(G.boards&&G.boards[G.idx])||null,q:q});
+  G.results.push({id:q.id,ok:false,hearts:G.hearts});
+  renderCombo();sfx('tap');saveResume();
+  setTimeout(()=>{
+    if(G.hearts<=0||G.idx+1>=20){finishGame();return}
+    G.idx++;showQuestion();
+  },380);
+}
+function askRestart(){
+  if(!G)return;
+  openModal(mhead('重新开始本局')+'<div class="muted">将放弃当前进度，按当前难度重新生成 20 道题，并重置道心与计时。此操作不可撤销。</div><div class="grid2" style="margin-top:14px"><button class="btn ghost small" onclick="closeModal()">再想想</button><button class="btn small" onclick="doRestart()">确认重开</button></div>');
+}
+function doRestart(){
+  closeModal();
+  del('sx_resume_state');startGame(false);toast('已重新开始一局');
+}
+function showQuestion(){
+  const q=G.qs[G.idx],cfg=DIFF[G.difficulty];
+  locked=false;clearInterval(timer);
+  $('#qnum').textContent='第 '+(G.idx+1)+' / 20 题';
+  $('#pbar').style.width=((G.idx+1)/20*100)+'%';
+  $('#qtype').textContent=q.type+'　·　'+(G.difficulty==='基础'?'易 · 基础':'难 · 高级');
+  if(!G.boards)G.boards=[];
+  const bd=(G.difficulty==='基础'&&q.board)?q.board:makeBoard(q);G.boards[G.idx]=bd;renderBoard(bd);
+  $('#qtitle').textContent=q.title;
+  const opts=Object.keys(q.options);
+  $('#opts').className=opts.length>4?'optgrid':'';
+  $('#opts').innerHTML=opts.map(k=>'<button class="opt" data-k="'+k+'" onclick="choose(\''+k+'\')"><span class="k">'+k+'</span>'+esc(q.options[k])+'</button>').join('');
+  renderHearts();renderCombo();
+  timeLeft=cfg.time;updateRing();
+  tickTimer();
+  saveResume();
+}
+function updateRing(){
+  const cfg=DIFF[G.difficulty],ratio=Math.max(0,timeLeft/cfg.time),C=138.2;
+  $('#ringc').style.strokeDashoffset=(C*(1-ratio)).toFixed(1);
+  $('#tnum').textContent=Math.max(0,timeLeft);
+  $('#ring').classList.toggle('warn',timeLeft<=5);
+}
+function renderHearts(){
+  $('#hearts').innerHTML=Array.from({length:G.maxHearts},(_,i)=>'<span class="lamp'+(i<G.hearts?'':' off')+'"></span>').join('');
+}
+function renderCombo(){$('#combo').textContent=G.combo>=2?('悟道连击 ×'+G.combo):''}
+function choose(k){
+  if(locked)return;locked=true;clearInterval(timer);
+  const q=G.qs[G.idx],right=q.rightAnswer,ok=(k===right),timeout=(k===null);
+  $$('.opt').forEach(b=>{const kk=b.dataset.k;if(kk===right)b.classList.add('right');else if(kk===k)b.classList.add('wrong');if(kk===k)b.classList.add('pick')});
+  if(ok){G.correct++;G.combo++;G.maxCombo=Math.max(G.maxCombo,G.combo);sfx('right');vib(25);particles(16)}
+  else{G.combo=0;sfx('wrong');vib(80);breakHeart()}
+  G.answers.push({id:q.id,ans:k,ok:ok,timeout:timeout,board:(G.boards&&G.boards[G.idx])||null,q:q});
+  G.results.push({id:q.id,ok:ok,hearts:G.hearts});
+  // 连击文案 + 回血
+  let extra='';
+  if(ok&&[3,5,8].includes(G.combo)){const t={3:'悟',5:'通',8:'明'}[G.combo];comboPop(t);sfx('combo');extra='<div class="memo" style="margin-bottom:12px">连击 ×'+G.combo+'　·　'+t+'！'+({3:'十神已能辨',5:'星宫渐相合',8:'一眼可取象'}[G.combo])+'</div>'}
+  if(ok&&G.combo>0&&G.combo%5===0&&G.healUsed<2&&G.hearts<G.maxHearts){G.hearts++;G.healUsed++;sfx('heal');G.healLog.push(G.idx);renderHearts();extra+='<div class="memo" style="margin-bottom:12px;background:rgba(63,138,82,.12);color:#3f8a52">连对 5 题　·　回血 1 盏道心</div>'}
+  renderCombo();saveResume();
+  setTimeout(()=>showAnswer(q,k,ok,timeout,extra),420);
+}
+function breakHeart(){
+  const lamps=$$('#hearts .lamp');const idx=G.hearts-1;
+  if(lamps[idx])lamps[idx].classList.add('broke');
+  G.hearts=Math.max(0,G.hearts-1);
+  setTimeout(renderHearts,380);
+}
+function showAnswer(q,k,ok,timeout,extra){
+  const name=q.shiShenName,ref=REF[name];
+  const head=ok?'<div class="ans-head ok">妙悟！十神辨象正确 🎉</div>':'<div class="ans-head no">'+(timeout?'时间到，无妨，师兄再细看此象 📖':'无妨，师兄再细看此象 📖')+'</div>';
+  const ansLine='<div class="big-ans">'+name+'</div><div class="mini" style="margin:-12px 0 14px">标准答案 '+(k||'（未作答）')+' · '+esc(q.options[q.rightAnswer])+'</div>';
+  const palList=PALACES.map(p=>'<div class="pal-item"><b>'+p+'</b>　'+esc(ref.palaces[p])+'</div>').join('');
+  const bd=G.boards&&G.boards[G.idx];
+  const bdSec=bd?'<div class="sec"><div class="lab">◎ 点将推演 · 由盘定神</div><div class="txt" style="background:rgba(181,59,44,.055);border-radius:8px;padding:9px">'+esc(boardReason(bd))+'</div></div>':'';
+  const html=mhead((G&&G.difficulty==='基础')?'十神学习卡':'本题解析')+head+ansLine+(extra||'')+bdSec+
+   '<div class="sec"><div class="lab">① 十神基础意象</div><div class="txt">'+esc(q.baseImage)+'</div></div>'+
+   '<div class="sec"><div class="lab">② 性格解读（正向 / 失衡）</div><div class="txt">'+esc(q.character)+'</div></div>'+
+   '<div class="sec"><div class="lab">③ 本题宫位组合意象 · '+q.palace+'</div><div class="txt" style="background:rgba(138,106,73,.07);border-radius:8px;padding:9px">'+esc(q.palaceExplain)+'</div></div>'+
+   '<div class="sec"><div class="lab">④ 四宫位速览</div>'+palList+'</div>'+
+   '<div class="sec"><div class="lab">⑤ 一句速记</div><div class="memo">'+esc(q.memo)+'</div></div>'+
+   '<div class="mini" style="margin:12px 0">'+DISC+'</div>'+
+   '<div class="grid2"><button class="btn ghost small" onclick="favQ('+q.id+')">收藏到错题本</button><button class="btn ghost small" onclick="copyExplain('+q.id+')">复制解析文字</button></div>'+
+   '<button class="btn" style="margin-top:10px" onclick="nextQ()">'+((G.idx+1>=20||G.hearts<=0)?'查看境界结算':'下一题')+'</button>';
+  $('#modal-box').className='modal-box wide noauto';$('#modal-box').innerHTML=html;$('#modal').classList.add('on');
+}
+function explainText(id){
+  const q=findQ(id),r=REF[q.shiShenName];
+  const bd=(G&&G.boards&&G.qs[G.idx]&&G.qs[G.idx].id===id)?G.boards[G.idx]:null;
+  return '【十神点将 · 解析】\n题目：'+q.title+'\n标准答案：'+q.rightAnswer+' '+q.options[q.rightAnswer]+
+    '\n\n◎ 点将推演\n'+(bd?boardReason(bd):'（本题盘面见游戏内）')+
+    '\n\n① 十神基础意象\n'+q.baseImage+'\n\n② 性格解读\n'+q.character+
+    '\n\n③ 宫位组合意象（'+q.palace+'）\n'+q.palaceExplain+
+    '\n\n④ 四宫位速览\n'+PALACES.map(p=>p+'：'+r.palaces[p]).join('\n')+'\n\n⑤ 速记：'+q.memo+'\n\n'+DISC;
+}
+function copyExplain(id){copyText(explainText(id),'解析文字已复制')}
+function favQ(id){
+  const q=(G&&G.qs[G.idx]&&String(G.qs[G.idx].id)===String(id))?G.qs[G.idx]:null;
+  addWrong(id,null,true,q&&G.boards?G.boards[G.idx]:null,q);
+  toast('已收藏到错题本');
+}
+function nextQ(){
+  closeModal();
+  if(G.hearts<=0||G.idx+1>=20){finishGame();return}
+  G.idx++;showQuestion();
+}
+
+/* ---------- 结算 ---------- */
+function levelOf(rate){return LEVELS.find(l=>rate>=l.min&&rate<=l.max)||LEVELS[0]}
+function finishGame(){
+  clearInterval(timer);del('sx_resume_state');
+  const rate=Math.round(G.correct/20*100),lv=levelOf(rate),perfect=(G.correct===20);
+  const used=Math.round((Date.now()-G.startTime)/1000);
+  const recs=get('sx_game_records',[]),prevLv=get('sx_history_max_level',''),prevRate=get('sx_history_max_rate',0);
+  const rank=LEVELS.findIndex(l=>l.name===lv.name),prevRank=LEVELS.findIndex(l=>l.name===prevLv);
+  const isBreak=(prevLv&&rank>prevRank)||(!prevLv);
+  if(!prevLv||rank>prevRank||rate>prevRate){put('sx_history_max_level',lv.name);put('sx_history_max_rate',Math.max(rate,prevRate))}
+  const rec={time:Date.now(),difficulty:G.difficulty,rate:rate,correct:G.correct,level:perfect?FLY.name:lv.name,combo:G.maxCombo,hearts:G.hearts,used:used};
+  recs.unshift(rec);put('sx_game_records',recs.slice(0,30));
+  // 自动收录错题
+  G.answers.forEach(a=>{if(!a.ok)addWrong(a.id,a.ans,false,a.board,a.q)});
+  const newBadges=checkBadges({rate:rate,perfect:perfect,level:lv.name,recs:recs,used:used});
+  lastRec=rec;
+  // 渲染
+  $('#r-medal').textContent=perfect?'仙':'境';
+  $('#r-lv').textContent=perfect?FLY.name:lv.name;
+  $('#r-desc').textContent=perfect?FLY.desc:lv.desc;
+  $('#r-break').textContent=isBreak?('突破！已入 '+(perfect?FLY.name:lv.name)):'';
+  $('#r-stats').innerHTML=
+   '<div class="stat"><b>'+G.correct+'</b><span>答对题数</span></div>'+
+   '<div class="stat"><b>'+rate+'%</b><span>答对率</span></div>'+
+   '<div class="stat"><b>'+G.maxCombo+'</b><span>最高连击</span></div>'+
+   '<div class="stat"><b>'+G.hearts+'</b><span>剩余道心</span></div>'+
+   '<div class="stat"><b>'+Math.floor(used/60)+':'+String(used%60).padStart(2,'0')+'</b><span>本局用时</span></div>'+
+   '<div class="stat"><b>'+recs.length+'</b><span>累计局数</span></div>';
+  $('#r-summary').innerHTML='本局难度 <b>'+G.difficulty+'</b>　·　共作答 <b>'+G.answers.length+'</b> 题。<br>'+(G.hearts<=0?'道心耗尽，本局提前结束；':'')+'错题与超时题已自动收入错题本，可在大堂复盘。<br>历史最高境界：<b>'+get('sx_history_max_level','')+'</b>（'+get('sx_history_max_rate',0)+'%）。'+(newBadges.length?'<br><span style="color:var(--gold)">本局新解锁徽章：'+newBadges.join('、')+'</span>':'');
+  go('result');sfx('end');vib([40,60,40]);
+  if(perfect){setTimeout(()=>{$('#flyup').classList.add('on');particles(40);sfx('badge')},700)}
+  else if(newBadges.length){setTimeout(()=>{sfx('badge');particles(26);toast('解锁徽章：'+newBadges.join('、'))},600)}
+}
+function checkBadges(ctx){
+  let b=get('sx_badges',[]),fresh=[];
+  const add=id=>{if(!b.includes(id)){b.push(id);fresh.push(BADGES.find(x=>x.id===id).name)}};
+  add('first');
+  if(ctx.perfect)add('perfect');
+  if(ctx.level==='化神期'||ctx.perfect)add('huashen');
+  if(G.maxCombo>=10)add('combo10');
+  const last3=G.results.slice(-3);
+  if(G.hearts===1&&G.idx+1>=20&&last3.length===3&&last3.every(r=>r.ok))add('comeback');
+  if(ctx.recs.length>=10)add('ten');
+  if(get('sx_wrong_book',[]).filter(w=>w.mastered).length>=10)add('master');
+  if(get('sx_speedread_seen',[]).length>=10)add('refall');
+  if(G.answers.length===20&&G.answers.every(a=>a.ok))add('nodrop');
+  const h=new Date().getHours();if(h>=22||h<2)add('night');
+  put('sx_badges',b);return fresh;
+}
+
+/* ---------- 十神速查 ---------- */
+let refSeen=new Set(get('sx_speedread_seen',[]));
+function openRef(){
+  const rows=Object.keys(REF).map(n=>'<div class="refrow" id="ref-'+n+'"><div class="rh" onclick="toggleRef(\''+n+'\')"><span>'+n+'</span><span style="font-size:12px;color:var(--ink2)">展开 ▾</span></div><div class="rb">'+
+   '<div class="lab">基础意象</div><div>'+esc(REF[n].baseImage)+'</div>'+
+   '<div class="lab">性格（正向 / 失衡）</div><div>'+esc(REF[n].character)+'</div>'+
+   '<div class="lab">四宫位组合意象</div>'+PALACES.map(p=>'<div class="pal-item"><b>'+p+'</b>　'+esc(REF[n].palaces[p])+'</div>').join('')+
+   '<button class="btn ghost small" style="margin-top:10px" onclick="favRef(\''+n+'\')">收藏此条到错题本</button></div></div>').join('');
+  const ruleCard='<div class="card" style="margin-bottom:12px"><h3>点将口诀 · 以甲木日主为例</h3>'+
+   '<div class="mini">十神由「五行生克关系 + 阴阳同异」而定：同阴阳取比肩·食神·偏财·七杀·偏印，异阴阳取劫财·伤官·正财·正官·正印。换个日主，按同一规律顺推。</div>'+
+   '<div class="rulegrid">'+[['甲','比肩','同我'],['乙','劫财','同我'],['丙','食神','我生'],['丁','伤官','我生'],['戊','偏财','我克'],['己','正财','我克'],['庚','七杀','克我'],['辛','正官','克我'],['壬','偏印','生我'],['癸','正印','生我']].map(x=>'<div><b>'+x[0]+'</b><span>'+x[1]+'<br>'+x[2]+'</span></div>').join('')+'</div>'+
+   '<div class="mini" style="margin-top:9px">地支藏干：子癸 · 丑己癸辛 · 寅甲丙戊 · 卯乙 · 辰戊乙癸 · 巳丙戊庚 · 午丁己 · 未己丁乙 · 申庚壬戊 · 酉辛 · 戌戊辛丁 · 亥壬甲</div></div>';
+  openModal(mhead('十神速查表')+ruleCard+'<input type="search" id="ref-search" placeholder="搜索十神名称，如 正印 / 伤官" oninput="filterRef(this.value)"><div style="margin-top:12px" id="ref-list">'+rows+'</div><div class="mini" style="margin-top:10px">浏览全部 10 个十神可解锁【一门深入】徽章</div>',true);
+}
+function filterRef(v){v=(v||'').trim();$$('.refrow').forEach(r=>r.style.display=(!v||r.id.replace('ref-','').includes(v))?'':'none')}
+function toggleRef(n){const e=$('#ref-'+n);e.classList.toggle('open');if(e.classList.contains('open')){if(!refSeen.has(n)){refSeen.add(n);put('sx_speedread_seen',[...refSeen]);if(refSeen.size>=10)toast('已浏览全部十神，【一门深入】待结算时解锁')}$('#ref-'+n+' .rh span:last-child').textContent=e.classList.contains('open')?'收起 ▴':'展开 ▾'}}
+function favRef(n){const q=QS.find(x=>x.shiShenName===n);if(q){addWrong(q.id,null,true,null,q);toast('已收藏「'+n+'」示例题')}}
+
+/* ---------- 错题本 ---------- */
+function findQ(id){
+  const q=QS.find(x=>String(x.id)===String(id));if(q)return q;
+  const f=get('sx_wrong_book',[]).find(x=>String(x.id)===String(id));
+  return (f&&f.q)?f.q:null;
+}
+function addWrong(id,ans,manual,bd,qObj){
+  let w=get('sx_wrong_book',[]),f=w.find(x=>String(x.id)===String(id));
+  if(f){f.count=(f.count||1)+1;f.time=Date.now();f.ans=ans;if(manual)f.manual=true;if(bd)f.board=bd;if(qObj)f.q=qObj}
+  else w.unshift({id:id,ans:ans,time:Date.now(),count:1,mastered:false,manual:!!manual,board:bd||null,q:qObj||null});
+  put('sx_wrong_book',w);
+}
+function openWrong(){
+  const w=get('sx_wrong_book',[]);
+  if(!w.length){openModal(mhead('我的错题本')+'<div class="muted" style="text-align:center;padding:22px 0">错题本还是空的。<br>答错、超时的题会自动收进来，也可以手动收藏。</div><button class="btn" onclick="closeModal()">返回大堂</button>');return}
+  const items=w.map(x=>{const q=findQ(x.id)||{};return '<div class="item"><div class="t">'+esc(q.title||'（题目已移除）')+'</div><div class="m"><span class="tag">'+(q.shiShenName||'')+'</span><span class="tag">答错 '+(x.count||1)+' 次</span>'+(x.manual?'<span class="tag">手动收藏</span>':'')+(x.mastered?'<span class="tag ok">已掌握</span>':'')+'<br>'+new Date(x.time).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})+'　·　你的答案 '+(x.ans||'未作答')+' / 正确 '+q.rightAnswer+'</div><div class="grid2" style="margin-top:9px"><button class="btn ghost small" onclick="redoQ('+x.id+')">重做复盘</button><button class="btn ghost small" onclick="masterQ('+x.id+')">'+(x.mastered?'取消掌握':'标记已掌握')+'</button></div><button class="btn ghost small" style="margin-top:8px" onclick="copyExplain('+x.id+')">复制完整解析</button></div>'}).join('');
+  openModal(mhead('我的错题本（'+w.length+'）')+'<div class="mini" style="margin-bottom:12px">答对复盘题后可标记【已掌握】并移出错题本</div>'+items+'<div class="grid2" style="margin-top:6px"><button class="btn ghost small" onclick="closeModal()">返回</button><button class="btn ghost small" onclick="clearWrong()">一键清空</button></div>',true);
+}
+function clearWrong(){put('sx_wrong_book',[]);closeModal();toast('错题本已清空')}
+function masterQ(id){let w=get('sx_wrong_book',[]),f=w.find(x=>x.id===id);if(f){if(f.mastered)f.mastered=false;else{w=w.filter(x=>x.id!==id);toast('已掌握，移出错题本')}}put('sx_wrong_book',w);openWrong()}
+function redoQ(id){
+  const q=findQ(id);if(!q)return;
+  const f=get('sx_wrong_book',[]).find(x=>x.id===id),bd=(f&&f.board)?f.board:makeBoard(q);
+  const keys=Object.keys(q.options);
+  const opts=keys.map(k=>'<button class="opt" data-k="'+k+'" onclick="redoAns('+id+',\''+k+'\',\''+q.rightAnswer+'\')"><span class="k">'+k+'</span>'+esc(q.options[k])+'</button>').join('');
+  openModal2('<div class="mhead"><h3>错题复盘</h3><button class="xbtn" onclick="closeModal2()">×</button></div><span class="qtype">'+q.type+'</span>'+boardHTML(bd)+'<div class="qtitle">'+esc(q.title)+'</div><div id="redo-opts"'+(keys.length>4?' class="optgrid"':'')+'>'+opts+'</div><div id="redo-res"></div>');
+}
+function redoAns(id,k,right){
+  const ok=k===right;$$('#redo-opts .opt').forEach(b=>{if(b.dataset.k===right)b.classList.add('right');else if(b.dataset.k===k)b.classList.add('wrong')});
+  const f=get('sx_wrong_book',[]).find(x=>x.id===id),bd=f&&f.board;
+  const reason=bd?'<div class="sec" style="text-align:left"><div class="lab">◎ 点将推演</div><div class="txt" style="background:rgba(181,59,44,.055);border-radius:8px;padding:9px">'+esc(boardReason(bd))+'</div></div>':'';
+  $('#redo-res').innerHTML='<div class="memo" style="margin:12px 0">'+(ok?'复盘正确！可标记【已掌握】':'再看一遍解析，下次必能辨出')+'</div>'+reason+'<div class="grid2"><button class="btn ghost small" onclick="copyExplain('+id+')">复制完整解析</button><button class="btn small" onclick="closeModal2();'+(ok?'masterQ('+id+')':'openWrong()')+'">'+(ok?'标记已掌握':'返回错题本')+'</button></div>';
+  if(ok){sfx('right');particles(12)}else sfx('wrong');
+}
+
+/* ---------- 徽章墙 / 记录 / 设置 ---------- */
+function openBadges(){
+  const b=get('sx_badges',[]);
+  const items=BADGES.map(x=>'<div class="badge'+(b.includes(x.id)?'':' lock')+'"><div class="ic">'+x.ic+'</div><div><b>'+x.name+(b.includes(x.id)?' ✓':'')+'</b><p>'+x.cond+'</p></div></div>').join('');
+  openModal(mhead('成就徽章墙（'+b.length+' / 10）')+'<div class="mini" style="margin-bottom:12px">徽章本地解锁，解锁时有弹窗与音效</div>'+items,true);
+}
+function openRecords(){
+  const recs=get('sx_game_records',[]);
+  if(!recs.length){openModal(mhead('本地对局记录')+'<div class="muted" style="text-align:center;padding:22px 0">还没有对局记录，先去闯一局吧。</div><button class="btn" onclick="closeModal()">返回大堂</button>');return}
+  const pts=recs.slice(0,30).reverse().map((r,i)=>({x:i,y:r.rate}));
+  const W=300,H=90,maxN=Math.max(1,pts.length-1);
+  const path=pts.map((p,i)=>(i?'L':'M')+(8+p.x/maxN*284).toFixed(1)+','+(80-p.y/100*70).toFixed(1)).join(' ');
+  const dots=pts.map(p=>'<circle cx="'+(8+p.x/maxN*284).toFixed(1)+'" cy="'+(80-p.y/100*70).toFixed(1)+'" r="2.5" fill="var(--red)"/>').join('');
+  const svg='<svg class="spark" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"><line x1="8" y1="80" x2="292" y2="80" stroke="var(--line)"/><line x1="8" y1="10" x2="292" y2="10" stroke="var(--line)" stroke-dasharray="3 3"/><path d="'+path+'" fill="none" stroke="var(--red)" stroke-width="2"/>'+dots+'</svg>';
+  const rows=recs.slice(0,30).map(r=>'<div class="item"><div class="t">'+r.level+'　·　'+r.rate+'%</div><div class="m"><span class="tag">'+r.difficulty+'</span><span class="tag">答对 '+r.correct+'/20</span><span class="tag">连击 '+r.combo+'</span><br>'+new Date(r.time).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})+'</div></div>').join('');
+  openModal(mhead('本地对局记录（'+recs.length+'）')+'<div class="card"><h3>进步曲线（最近 '+Math.min(30,recs.length)+' 局答对率）</h3>'+svg+'<div class="mini">左侧为较早对局，右侧为最近对局</div></div><div class="muted" style="margin-bottom:10px">历史最高境界：<b>'+get('sx_history_max_level','')+'</b>　·　最高答对率 <b>'+get('sx_history_max_rate',0)+'%</b></div>'+rows,true);
+}
+function openSettings(){
+  const sw=(k,label)=>'<div class="switch"><span>'+label+'</span><div class="sw'+(settings[k]?' on':'')+'" onclick="toggleSet(\''+k+'\')"><i></i></div></div>';
+  const seg=['基础','高级'].map(m=>'<button class="'+(settings.difficulty===m?'on':'')+'" onclick="setDiff(\''+m+'\')">'+(m==='基础'?'易 · 基础':'难 · 高级')+'</button>').join('');
+  openModal(mhead('设置')+'<div class="card"><h3>难度模式</h3><div class="seg">'+seg+'</div><div class="mini">基础 45 秒 / 5 盏（看盘十神判定，十选一）　·　高级 30 秒 / 5 盏（题库四选一，含生克制化复合题）</div></div>'+
+   '<div class="card"><h3>体验</h3>'+sw('sound','音效')+sw('vibrate','震动')+sw('dark','护眼深色模式')+'</div>'+
+   '<div class="mini" style="margin-bottom:12px">全部配置仅保存在本机浏览器</div><button class="btn" onclick="closeModal();renderHall()">保存并返回</button>');
+}
+function toggleSet(k){settings[k]=!settings[k];put('sx_settings',settings);applySettings();openSettings()}
+function setDiff(m){settings.difficulty=m;put('sx_settings',settings);if(G&&$('#s-quiz').classList.contains('active'))toast('难度将在下一局生效');renderHall();openSettings()}
+
+/* ---------- 成绩卡 ---------- */
+function makeCard(){
+  const r=lastRec||{level:get('sx_history_max_level','炼气期'),rate:get('sx_history_max_rate',0),combo:0,correct:0,difficulty:settings.difficulty};
+  const c=document.createElement('canvas');c.width=750;c.height=1180;const x=c.getContext('2d');
+  x.fillStyle='#f6efe0';x.fillRect(0,0,750,1180);
+  for(let i=0;i<900;i++){x.fillStyle='rgba(138,106,73,'+(Math.random()*.05)+')';x.fillRect(Math.random()*750,Math.random()*1180,2,2)}
+  x.strokeStyle='#bf9b30';x.lineWidth=6;x.strokeRect(30,30,690,1120);x.lineWidth=2;x.strokeRect(44,44,662,1092);
+  x.textAlign='center';
+  x.fillStyle='#b53b2c';x.font='bold 58px "STKaiti","KaiTi",serif';x.fillText('十神点将游戏',375,150);
+  x.fillStyle='#705a44';x.font='26px "STKaiti","KaiTi",serif';x.fillText('十神辨象 · 命理师兄闯关局',375,200);
+  x.strokeStyle='#d9c6a6';x.beginPath();x.moveTo(120,228);x.lineTo(630,228);x.stroke();
+  x.fillStyle='#705a44';x.font='28px sans-serif';x.fillText('本 局 境 界',375,300);
+  x.fillStyle='#b53b2c';x.font='bold 96px "STKaiti","KaiTi",serif';x.fillText(r.level,375,410);
+  x.strokeStyle='#bf9b30';x.lineWidth=3;x.beginPath();x.arc(375,510,82,0,Math.PI*2);x.stroke();x.beginPath();x.arc(375,510,72,0,Math.PI*2);x.stroke();
+  x.fillStyle='#bf9b30';x.font='bold 66px "STKaiti","KaiTi",serif';x.fillText('境',375,534);
+  const stats=[['答对率',r.rate+'%'],['答对题数',r.correct+'/20'],['最高连击',r.combo],['难度',r.difficulty],['累计局数',get('sx_game_records',[]).length],['历史最高',get('sx_history_max_level','')]];
+  x.font='30px sans-serif';stats.forEach((s,i)=>{const col=i%2,row=Math.floor(i/2),bx=110+col*270,by=650+row*95;x.fillStyle='#705a44';x.textAlign='left';x.fillText(s[0],bx,by);x.fillStyle='#3a2d23';x.textAlign='right';x.font='bold 34px sans-serif';x.fillText(String(s[1]),bx+250,by);x.font='30px sans-serif'});
+  x.textAlign='center';x.strokeStyle='#d9c6a6';x.beginPath();x.moveTo(120,960);x.lineTo(630,960);x.stroke();
+  x.fillStyle='#705a44';x.font='22px sans-serif';x.fillText('一局 20 题 · 5 盏道心 · 按答对率评定修仙境界',375,1005);
+  x.fillStyle='#8a6a49';x.font='19px sans-serif';wrap(x,DISC,375,1055,620,28);
+  x.fillStyle='#705a44';x.font='20px sans-serif';x.fillText(new Date().toLocaleDateString('zh-CN'),375,1120);
+  const url=c.toDataURL('image/png');
+  openModal(mhead('本局成绩卡')+'<img class="card-img" src="'+url+'" alt="成绩卡"><div class="mini" style="margin:10px 0">手机长按上方图片即可保存到相册，方便晒成绩</div><button class="btn" onclick="closeModal()">返回结算页</button>',true);
+}
+function wrap(ctx,text,cx,y,maxW,lh){let line='',yy=y;for(const ch of text){if(ctx.measureText(line+ch).width>maxW){ctx.fillText(line,cx,yy);line=ch;yy+=lh}else line+=ch}if(line)ctx.fillText(line,cx,yy)}
+
+/* ---------- 启动 ---------- */
+boot();
+</script>
+</body>
+</html>
